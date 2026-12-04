@@ -936,8 +936,9 @@ class App:
             r = tk.Frame(s.dentro, bg=T.AMBER_BG)
             r.pack(fill="x", padx=T.SP_S, pady=1)
             _L(r, text=titolo, font=self.f.corpo_semi, fg=T.AMBER, bg=T.AMBER_BG, anchor="nw").pack(side="left", anchor="n")
+            # expand: l'etichetta prende tutta la riga, così l'ultima lettera di una riga andata a capo non viene tagliata (GDI scalato)
             _L(r, text=testo, font=self.f.corpo, fg=T.TEXT, bg=T.AMBER_BG, anchor="w", justify="left", wraplength=LARGO - 280).pack(
-                side="left", fill="x", padx=(T.SP_S, 0))
+                side="left", fill="x", expand=True, padx=(T.SP_S, 0))
             self.w["avviso:%d" % n] = titolo
 
     def _grande(self, col, testo, colore):

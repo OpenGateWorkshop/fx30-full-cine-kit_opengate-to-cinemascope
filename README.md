@@ -41,6 +41,27 @@ Not affiliated with Sony. Use at your own risk.
 
 Each one is applied separately from the package, at your own risk.
 
+## The app
+
+Pick the base, the ratio and the quality. The app shows:
+- the file's real size;
+- what to set in the camera's menu and what the file records;
+- how much space it takes and which card it needs.
+
+One click then loads the whole package in one USB connection. English or Italian, with one button.
+
+![The 5.7K with the 2.39:1 band: preview at the file's real size, camera menu to file, file size and card](docs/screenshots/app-57k-band-239.png)
+
+*The 5.7K with the 2.39:1 band. Under the main buttons is the Optional section; under that, the warnings.*
+
+![The 3.8K with the 1.90:1 band in Classic quality: the camera's own XAVC HS values](docs/screenshots/app-38k-band-190-classic.png)
+
+*Classic quality shows the camera's own XAVC HS values; Best shows what the kit records.*
+
+![Before the run: the checklist on the camera, the firmware check and YES to write to memory](docs/screenshots/app-before-run.png)
+
+*Before each run: what to set on the camera, the firmware version and YES. The button lights up when the camera is connected.*
+
 ## Quick start (Windows)
 
 1. Download the zip from **Releases** and unzip it anywhere. Keep its folders as they are: the program finds the kit's files
