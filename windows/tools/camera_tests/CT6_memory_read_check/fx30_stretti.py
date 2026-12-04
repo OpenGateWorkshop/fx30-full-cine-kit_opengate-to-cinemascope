@@ -228,6 +228,9 @@ def main(a, steps):
         return
     t2_was_pending, _ = t2_pending()
     guard(what)
+    import fx30_hq1080                               # 1080 HQ in memory: L5 and J5 would make its read-out too long
+    fx30_hq1080.bind(A)
+    fx30_hq1080.guard(what)
     why = fx30_cinema.band_conflict(what)            # a cinema band of the 3.8K and the open gate's commands exclude each other
     if why:
         raise SystemExit(why + " Nothing was sent.")

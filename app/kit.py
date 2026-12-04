@@ -96,7 +96,8 @@ APPLY_4K = ("apply", "--con-u19")                              # il pacchetto 3.
 APPLY_BENCH_FISSI = (("putback",), ("mark-top",), ("mark-bottom",), ("mark-top-putback",), ("mark-bottom-putback",))
 # fx30_apply.py: le opzioni del giro e i loro ritorni (cardspeed_apply.cmd, cardspeed_putback.cmd, playback_fix_apply.cmd,
 # playback_fix_putback.cmd)
-APPLY_OPZIONI = (("cardspeed",), ("cardspeed-putback",), ("playback",), ("playback-putback",), ("ddxbase",), ("ddxbase-putback",))
+APPLY_OPZIONI = (("cardspeed",), ("cardspeed-putback",), ("playback",), ("playback-putback",), ("ddxbase",), ("ddxbase-putback",),
+                 ("hq1080",), ("hq1080-putback",))
 # il posto per l'NRT XML (nrt_xml_apply.cmd, nrt_xml_putback.cmd): l'app lo offre solo se fx30_apply.py ha i due comandi
 APPLY_NRT = (("nrt-xml",), ("nrt-xml-putback",))
 

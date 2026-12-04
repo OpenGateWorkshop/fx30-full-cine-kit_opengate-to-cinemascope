@@ -10,6 +10,8 @@
   python fx30_apply.py flash | flash-putback | flash-check  [--dry-run]   (NOT RUN ON ANY CAMERA: an external flash with the electronic shutter)
   python fx30_apply.py cardspeed | cardspeed-putback | cardspeed-check  [--dry-run]   (NOT RUN ON ANY CAMERA: no card-speed check, e.g. V90 for S-I)
   python fx30_apply.py nrt-xml | nrt-xml-putback  [--dry-run]   (the clip XML says the file's real size)
+  python fx30_apply.py hq1080 | hq1080-putback  [--dry-run]   (1080 HQ, base kit PR #34 L41/L42 = HQ1080_1/HQ1080_2: 1080p 59.94p / 50p
+         read 1:1 from the sensor instead of skipping lines; ONLY with the camera at stock, never with the open gate, the bands, the 5.7K, the 1:1)
   python fx30_apply.py ddxbase | ddxbase-putback | ddxbase-check  [--dry-run]   (OFFLINE-EMULATED ONLY, NOT YET RUN ON A PHYSICAL FX30: open-gate
          dead/hot-pixel fix ddxbase_fx30_v1, base kit PR #35; its steps E15/D16/E16/E17/D17 are DDX1-DDX5 here)
   python fx30_apply.py square2560 | square2560-putback  [--dry-run]   (T2: a 1:1 file at 2560x2560 on the 3.8K; fx30_stretti.py)
@@ -171,7 +173,8 @@ STEPS = {"apply": ("L5", "L16", "L19"), "putback": ("L20", "L17", "L6"), "screen
          "bitrate57-150": ("R19",), "bitrate57-150-putback": ("R20",),
          "chroma57-422-70": ("T19",), "chroma57-422-70-putback": ("T20",),
          "nrt-xml": ("A19",), "nrt-xml-putback": ("A20",),
-         "ddxbase-check": ("DDX1",), "ddxbase": ("DDX1", "DDX2", "DDX3"), "ddxbase-putback": ("DDX4", "DDX5")}
+         "ddxbase-check": ("DDX1",), "ddxbase": ("DDX1", "DDX2", "DDX3"), "ddxbase-putback": ("DDX4", "DDX5"),
+         "hq1080": ("HQ1080_1",), "hq1080-putback": ("HQ1080_2",)}
 BITRATE57_PUTBACK = ("R20", "Q20", "T20")         # in putback --57, before K20; one that writes nothing (another state) does not stop it
 RATE57 = ("bitrate57-150", "bitrate57-150-putback")              # --420 goes with these
 CHROMA57 = ("chroma57-422-70", "chroma57-422-70-putback")       # 30M 4:2:0 -> 4:2:2 10-bit at about 70 Mbps (T19 / T20)
@@ -205,6 +208,7 @@ def band57_of(what):
 # This branch's commands on the 3.8K (the cinema bands, the screen marker, the 3.8K chroma step U19): fx30_cinema.py runs them.
 import fx30_cinema  # noqa: E402
 import fx30_stretti  # noqa: E402
+import fx30_hq1080  # noqa: E402
 STEPS.update(fx30_cinema.STEPS)
 STEPS.update(fx30_stretti.STEPS)                 # T2, 1:1 at 2560x2560 (square2560): fx30_stretti.py runs it
 OG70_PUTBACK = ("U20",)                           # putback (4K): U20 before L20, as R20/Q20/T20 before K20; NOTHING WRITTEN does not stop it
@@ -212,7 +216,8 @@ FLASH = ("flash", "flash-putback", "flash-check")
 CARDSPEED = ("cardspeed", "cardspeed-putback", "cardspeed-check")
 NRTXML = ("nrt-xml", "nrt-xml-putback")         # the clip XML's size (A19 / A20): the library itself wants an encoder step applied
 DDXBASE = ("ddxbase", "ddxbase-putback", "ddxbase-check")
-INDEPENDENT = FLASH + CARDSPEED + NRTXML + DDXBASE   # steps that need only the identity lines of a saved check, not the open-gate sites stock
+HQ1080 = ("hq1080", "hq1080-putback")          # 1080 HQ: hq1080 needs the check READY in its session (no sensor step in memory)
+INDEPENDENT = FLASH + CARDSPEED + NRTXML + DDXBASE + ("hq1080-putback",)   # steps that need only the identity lines of a saved check
 READ_ONLY = ("flash-check", "cardspeed-check", "ddxbase-check")
 VARIANT_B = {"L5": "B5", "L6": "B6"}             # --variant-b: the sensor step and its put back
 K57 = {"L5": "K5", "L16": "K16", "L19": "K19", "N19": "M19", "L20": "K20", "L17": "K17", "L6": "K6"}     # --57: the 5.7K state's steps
@@ -837,7 +842,7 @@ def main():
         i = steps.index("K20")
         steps = steps[:i] + BITRATE57_PUTBACK + steps[i:]
     switching = a.what in ("switch-to-b", "switch-to-a")
-    applying = a.what in ("apply", "screen", "playback", "ddxbase") or switching
+    applying = a.what in ("apply", "screen", "playback", "ddxbase", "hq1080") or switching
     closing = a.what in ("apply", "screen") or switching   # the closing read-only session in Movie: after the open-gate, screen or switch steps
     extra = [x for k in steps if a.what == "putback" for x in OTHER_PUTBACK.get(k, ())]
     for k in list(steps) + extra:                    # every library must be the pinned one before anything starts
@@ -846,6 +851,8 @@ def main():
         if not p.is_file() or c.sha256(p.read_bytes()) != sha:
             raise SystemExit("%s is missing or is not the pinned build. Nothing was sent." % name)
     movie = closing and a.movie_check
+    if a.what == "hq1080" and a.replug:              # 1080 HQ: only right after a check that says READY, in the same session
+        raise SystemExit("hq1080 runs only in one USB session, right after the read-only check (no --replug). Nothing was sent.")
     one = not a.replug and a.what != "putback"       # putback: which put back runs next depends on the camera's answer (OTHER_PUTBACK)
     identity = a.what in INDEPENDENT
     if a.what in BAND57_CMDS and (a.k57 or a.no_screen or a.no_meta or a.variant_b or a.q420 or tutto or a.replug):
@@ -897,6 +904,8 @@ def main():
         return
     fx30_stretti.bind(sys.modules[__name__])        # T2 in memory: every write refused but its own put back
     fx30_stretti.guard(a.what)
+    fx30_hq1080.bind(sys.modules[__name__])         # 1080 HQ in memory: no sensor step (fx30_hq1080.py)
+    fx30_hq1080.guard(a.what)
     if a.what in fx30_cinema.OPEN_GATE_COMMANDS and not a.k57:   # a cinema band of the 3.8K and the open gate exclude each other
         why = fx30_cinema.band_conflict(a.what)
         if why:
@@ -941,6 +950,15 @@ def main():
         say("  the camera to stock.")
         say("While it is applied the camera lets you record any movie setting on any card it accepts. A card that is too slow fills the")
         say("  camera's buffer and the camera stops the recording with its own card-write message; the clip up to that point is normally kept.")
+        say("Before you go on: a charged battery and %s." % STILL)
+    elif a.what in HQ1080:
+        say("1080 HQ (base kit L41 / L42 by gudelgado1) changes four Thumb-2 instructions of the coprocessor's LiveGetMode and RecGetMode: in")
+        say("  1080p at 59.94p and 50p the camera then asks for drive mode 0x0820 (the 4K 60p 1:1 read-out) instead of 0x0B20 (3x3 line")
+        say("  skipping), and still records 1920x1080. Its library checks all 16 bytes first; mixed or unexpected bytes: nothing is written.")
+        if a.what == "hq1080":
+            say("  ONLY with the camera at stock: the read-only check in the same session must say VERDICT READY (no open gate, band, 5.7K or")
+            say("  1:1 in memory). With the open gate's sensor step the 0x0820 read-out is 3968 rows and does not fit a 59.94p frame.")
+        say("  A cold boot (battery out for 10 seconds) returns the camera to stock.")
         say("Before you go on: a charged battery and %s." % STILL)
     elif a.what in ("ddxbase", "ddxbase-putback"):
         say("The open-gate dead/hot-pixel fix (ddxbase_fx30_v1) is OFFLINE-EMULATED ONLY and has NOT YET RUN ON A PHYSICAL FX30")
@@ -1127,6 +1145,12 @@ def main():
         say("returns it to stock). To return to stock without that: flash_putback, then Movie and back to a still mode.")
     elif a.what == "flash-putback":
         say("The external-flash step is put back. The flash ban returns at the next switch to Movie and back to a still mode (or a cold boot).")
+    elif a.what == "hq1080":
+        say("1080 HQ is applied. Unplug USB, Movie, File Format XAVC S HD at 60p (59.94p) or 50p: the camera reads the sensor 1:1 and scales")
+        say("  to 1920x1080. Do not apply the open gate or a band while it is on: hq1080_putback first (the kit refuses otherwise).")
+        say("To return to stock: hq1080_putback, or battery out for 10 seconds.")
+    elif a.what == "hq1080-putback":
+        say("1080 HQ is put back: 1080p 59.94p / 50p skip lines again, as stock.")
     elif a.what == "ddxbase-check":
         which, f = step_outcome()
         say("ddxbase_fx30_v1 sites: %s (READY = stock, APPLIED = active, NOT READY = partial or foreign)." % (f or {}).get("outcome", "not read"))

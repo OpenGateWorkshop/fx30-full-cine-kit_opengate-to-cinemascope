@@ -38,6 +38,8 @@ Not affiliated with Sony. Use at your own risk.
 - Playback fix.
 - NRT XML: the clip's XML says the file's real size.
 - Dead and hot pixels corrected in open gate (ddxbase, from another contributor: see "Parts taken from other contributors").
+- 1080 HQ: in 1080p 59.94p / 50p the camera reads the sensor 1:1 instead of skipping lines (from another contributor). Only with the
+  camera at stock: not together with the open gate or the bands.
 
 Each one is applied separately from the package, at your own risk.
 
@@ -115,7 +117,7 @@ Tested on one FX30, firmware 6.01, NTSC, in early December 2026:
 - the screen mark.
 
 Everything else is built with the same rules and tested on the PC only. That includes the other bands, the optional steps, NRT XML,
-ddxbase and the 1:1 below.
+ddxbase, 1080 HQ and the 1:1 below.
 
 ## Commands
 
@@ -133,9 +135,10 @@ through the app.
 | NRT XML | `fx30_apply.py nrt-xml` / `nrt-xml-putback` | A19 / A20, from the base kit's `contrib/fx30_nrt_xml`. Goes after the package, in the same power-on. |
 | 1:1, 2560×2560 (test) | `fx30_apply.py square2560` / `square2560-putback` (`stretti_t2_*.cmd`) | A square file on the 3.8K base. Not in the app yet. |
 | Dead and hot pixels | `fx30_apply.py ddxbase` / `ddxbase-putback` / `ddxbase-check` (`ddxbase_*.cmd`), or `--ddxbase` with `apply` / `putback` | DDX1 to DDX5: in the open-gate movie modes the camera's defect-pixel correction uses its full-sensor table. Acts on the open gate, the 5.7K, the 1:1 and the 1.66 and 5.7K 1.78 bands; on the other bands nothing changes. After it, leave Movie and enter it again. |
+| 1080 HQ | `fx30_apply.py hq1080` / `hq1080-putback` (`hq1080_*.cmd`) | HQ1080_1 / HQ1080_2: in 1080p at 59.94p and 50p the camera asks for the 4K 60p 1:1 sensor read-out instead of the 3x3 line-skipping one, and scales to 1920×1080. It changes the sensor read-out, not the codec, so it applies to every HD file format at those rates. Only with the camera at stock: `hq1080` runs only right after a read-only check that says READY, in the same session; while the saved sessions show it applied, `apply`, the switches, the bands and `square2560` refuse until `hq1080-putback` has run (after a battery pull it says NOTHING TO DO). The app takes it out by itself before the package or a band. |
 
 This kit's code lives in its own modules (`fx30_steps_extra.py`, `fx30_cinema.py`, `fx30_fascia.py`, `fx30_espelli.py`,
-`fx30_stretti.py`) and its own folders (`app/`, `windows/tools/fasce/`, `indicatore/`, `og70m/`, `cinema/`, `libs/`).
+`fx30_stretti.py`, `fx30_hq1080.py`) and its own folders (`app/`, `windows/tools/fasce/`, `indicatore/`, `og70m/`, `cinema/`, `libs/`).
 
 ## Rebuilding the libraries
 
@@ -146,8 +149,10 @@ Every library rebuilds byte for byte from this repository, the base kit's and th
 
 `--verify` builds all of them in a temporary folder. It compares each one with `helper_fx30/` and with its pin.
 
-Five libraries are the exception: ddxbase's DDX1 to DDX5 are kept exactly as their contributor published them. They were built with
-clang / LLD 22.1.8, and zig 0.13.0 gives other bytes from the same sources, so `--verify` checks them against their pins only.
+Seven libraries are the exception, kept exactly as their contributors published them, so `--verify` checks them against their pins
+only:
+- ddxbase's DDX1 to DDX5, built with clang / LLD 22.1.8 (zig 0.13.0 gives other bytes from the same sources);
+- 1080 HQ's HQ1080_1 and HQ1080_2, built with zig 0.17.1 (their recipe: `contrib/fx30-6.01-1080p-oversample/build.sh`).
 
 The firmware is not needed. The libraries that call into the camera's `libsencore.so` link against `libsencore_stub.s`, a stand-in
 with no code.
@@ -170,7 +175,8 @@ As GPL v3 section 5(a) asks, these are the base kit's files that this kit modifi
 - **`fx30_apply.py`:**
   - adds the 5.7K bit-rate, chroma and band commands, `--con-u19`, and U20 in `putback`;
   - hands the 3.8K band and mark commands over to `fx30_cinema.py`;
-  - adds `ddxbase`, `ddxbase-putback` and `ddxbase-check` with this kit's step names.
+  - adds `ddxbase`, `ddxbase-putback` and `ddxbase-check` with this kit's step names;
+  - adds `hq1080` and `hq1080-putback`, and the 1080 HQ guard (`fx30_hq1080.py`) before every sensor step.
 - **`helper_fx30/build_fx30_write.sh`:** the base kit's later version, with ddxbase's outputs named DDX1 to DDX5.
 - **`helper/readcheck.c`:**
   - the level numbers of this kit's steps;
@@ -189,6 +195,7 @@ here. "Library level" is the number a library prints in its result; "runner leve
 | Who | Repository, PR | Commit | What it does | Their step names | Names in this kit | Library level / runner level | Libraries |
 |---|---|---|---|---|---|---|---|
 | Maximapple | ArcaneLantern/fx30-open-gate-test, PR #35 | 8ed61b2, 796ed5c (merge 350c380) | ddxbase_fx30_v1: dead and hot pixels corrected in open gate (the camera's full-sensor defect table, shifted for the FX30's slices) | E15, D16, E16, E17, D17 | DDX1 (check), DDX2 (caves), DDX3 (commit), DDX4 (commit back), DDX5 (caves back) | 15, 16, 16, 17, 17 / 8001-8005 | theirs, byte for byte (built with clang / LLD 22.1.8; not rebuilt here) |
+| gudelgado1 | ArcaneLantern/fx30-open-gate-test, PR #34 (`contrib/fx30-6.01-1080p-oversample`) | 5a4dd6a (merge f99cc47) | 1080p oversampling: in 1080p 59.94p / 50p LiveGetMode and RecGetMode ask for drive mode 0x0820 (4K 60p, 1:1) instead of 0x0B20 (3x3 skipping); four Thumb-2 sites | L41, L42 | HQ1080_1 (apply), HQ1080_2 (put back) | 41 / 8201, 42 / 8202 | theirs, byte for byte (built with zig 0.17.1; not rebuilt here) |
 | jeromykovatana | ArcaneLantern/fx30-open-gate-test, PR #30 (`contrib/fx30_nrt_xml`) | 1f6cf07 (merge 8d30dec) | NRT XML: the clip's XML says the open gate's size (design `nrt_xml_fx30_601_guarded` and its verifier) | none (a design, no steps) | A19 / A20 (design `nrt_xml_misure_fx30_v1`, made from theirs to follow the file's own size) | 149 / 1149, 150 / 1150 | built here (zig 0.13.0) |
 | Athiril (ArcaneLantern), base kit | ArcaneLantern/fx30-open-gate-test | 0846105 | card-speed check off | V18, V19, V20 | V18, V19, V20 (the app's "Optional" section) | 18 / 918, 19 / 919, 20 / 920 | theirs; rebuilt identical here |
 | Athiril (ArcaneLantern), base kit | ArcaneLantern/fx30-open-gate-test | 8455042 | playback fix (`avdec8k_fx30_v1`) | P29, P30 | P29, P30 (the app's "Optional" section) | 29 / 629, 30 / 630 | theirs; rebuilt identical here |
@@ -198,14 +205,16 @@ here. "Library level" is the number a library prints in its result; "runner leve
 Also from the base kit's later main (1c70157, December 2026), with PR #35: the reading of any "== level N verdict:" line in
 `fx30_run.py`, `helper_fx30/gen_fx30_write.py`, `helper_fx30/build_fx30_write.sh` (outputs renamed DDX1-DDX5), `desktop/kit_options.json`,
 ddxbase's designs and headers, `helper_fx30/ddxbase_check.c`, its launchers (step names changed to DDX1-DDX5) and its lines in
-`README-BASE-KIT.md`. Not taken: PR #34 (1080p oversampling, L41 / L42) and PR #38 (HDMI 3:2, `contrib/fx30_hdmi_3x2`: to come).
+`README-BASE-KIT.md`. With PR #34: its folder `contrib/fx30-6.01-1080p-oversample` as it is (sources, recipe, libraries, its
+`fx30_run.steps.diff`, which is not applied: the steps are registered in `fx30_steps_extra.py` under the names above), the same two
+libraries copied to `helper_fx30/` as `libJit_fx30_HQ1080_1.so` / `_2.so`. Not taken: PR #38 (HDMI 3:2, `contrib/fx30_hdmi_3x2`: to come).
 
 ## Credit and license
 
 **Credit**
 - The base kit is by ArcaneLantern, with the contributors credited in its README: t2r05, @resaviews, jeromykovatana, Maxim and
   Kwitglasses.
-- ddxbase is by Maximapple; the NRT XML design is by jeromykovatana (see "Parts taken from other contributors").
+- ddxbase is by Maximapple; 1080 HQ (1080p oversampling) is by gudelgado1; the NRT XML design is by jeromykovatana (see "Parts taken from other contributors").
 - It is built on [Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE) by ma1co.
 
 **License**
@@ -215,6 +224,8 @@ ddxbase's designs and headers, `helper_fx30/ddxbase_check.c`, its launchers (ste
 
 ## Still to do
 
-- **NRT XML, 1:1 and ddxbase:** a clip from a camera still has to confirm them. For ddxbase: lens cap on, high ISO, one clip before
-  and one after.
+- **NRT XML, 1:1, ddxbase and 1080 HQ:** a clip from a camera still has to confirm them. For ddxbase: lens cap on, high ISO, one
+  clip before and one after. For 1080 HQ: the same scene in 1080p 59.94p before and after, looking for less aliasing and moiré.
+- **1080 HQ at 23.98p, 25p and 29.97p:** whether those rates skip lines too is not known yet. A read-only read of the coprocessor
+  pages 0x0046B000 and 0x00A7C000 on a stock camera would show it.
 - **The app:** it has no "About" window with the license and the credits yet.

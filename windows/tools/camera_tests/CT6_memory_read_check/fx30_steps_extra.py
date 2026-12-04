@@ -119,6 +119,23 @@ DDX_STEPS = {
 DDX_LEVELS = {"DDX1": 15, "DDX2": 16, "DDX3": 16, "DDX4": 17, "DDX5": 17}             # the level each library prints
 DDX_RUNNER_LEVELS = {"DDX1": 8001, "DDX2": 8002, "DDX3": 8003, "DDX4": 8004, "DDX5": 8005}
 DDX_SIZES = {"DDX1": 13440, "DDX2": 17968, "DDX3": 16608, "DDX4": 16608, "DDX5": 17968}
+
+# ------------------------------------------------------------------------------------------- 1080 HQ (from another contributor)
+# The 1080p oversampling of gudelgado1 (base kit PR #34, commit 5a4dd6a, contrib/fx30-6.01-1080p-oversample): its L41 / L42. Four Thumb-2
+# instructions of LiveGetMode / RecGetMode make the 1080p 59.94p / 50p paths ask for drive mode 0x0820 (the 4K 60p 1:1 readout) instead of
+# 0x0B20 (3x3 skipping); the camera still records 1920x1080. The libraries are the published ones, byte for byte (built with zig 0.17.1,
+# so build_libs.py does not rebuild them); they print "readcheck 1 level 41 / 42". ONLY on a stock sensor window: with the open gate's
+# sensor step mode 0x0820 is 3968 rows tall and its read-out (about 18.8 ms) does not fit a 59.94p frame (16.68 ms). fx30_hq1080.py keeps
+# the two apart.
+HQ_STEPS = {
+    "HQ1080_1": ("libJit_fx30_HQ1080_1.so", "3adae521e5e875d881496f76db3e49111094a14558e45517935a22dd8576a4ac",
+                 "apply 1080 HQ (1080p 59.94p / 50p read 1:1 from the sensor, four CP instruction sites; stock sensor only; base kit L41)"),
+    "HQ1080_2": ("libJit_fx30_HQ1080_2.so", "4aeaab4ca0499a66df96799d9f2fbcf42c3c368e50f881eb0f9403c12a4b3651",
+                 "put back 1080 HQ (stock 1080p drive-mode selection, four CP instruction sites; base kit L42)"),
+}
+HQ_LEVELS = {"HQ1080_1": 41, "HQ1080_2": 42}
+HQ_RUNNER_LEVELS = {"HQ1080_1": 8201, "HQ1080_2": 8202}
+HQ_SIZES = {"HQ1080_1": 8920, "HQ1080_2": 8920}
 STRETTI_SIZES = {"J5": 29792, "J6": 29808, "SQ16": 16344, "SQ17": 16344, "SQ19": 29608, "SQ20": 29616}
 NRT_SIZES = {"A19": 18808, "A20": 18512}
 
@@ -287,11 +304,12 @@ def register(write_steps, pins, levels):
         levels.update({k: 1000 + n for k, n in lv.items()})
         NAMED_LEVELS.update(lv)
         PINNED_SIZES.update(sz)
-    write_steps.update(DDX_STEPS)                    # ddxbase: its own runner numbers (8001-8005), the levels its libraries print
-    pins.update({k: v[:2] for k, v in DDX_STEPS.items()})
-    levels.update(DDX_RUNNER_LEVELS)
-    NAMED_LEVELS.update(DDX_LEVELS)
-    PINNED_SIZES.update(DDX_SIZES)
+    for steps, lv, runner, sz in ((DDX_STEPS, DDX_LEVELS, DDX_RUNNER_LEVELS, DDX_SIZES), (HQ_STEPS, HQ_LEVELS, HQ_RUNNER_LEVELS, HQ_SIZES)):
+        write_steps.update(steps)                    # from other contributors: their own runner numbers, the levels their libraries print
+        pins.update({k: v[:2] for k, v in steps.items()})
+        levels.update(runner)
+        NAMED_LEVELS.update(lv)
+        PINNED_SIZES.update(sz)
     taken = [k for k, n in levels.items() if (k in RESERVED_STEPS or n in RESERVED_STEPS.values()) and RESERVED_STEPS.get(k) != n]
     if taken:
         raise SystemExit("fx30_steps_extra.py: %s use a name or a level kept for the NRT XML step" % ", ".join(sorted(taken)))
@@ -313,6 +331,6 @@ def refusal_lines(lines, which, harmless):
 
 __all__ = ["BITRATE57_STEPS", "BITRATE57_LEVELS", "BITRATE57_SIZES", "OG70_STEPS", "OG70_LEVELS", "OG70_SIZES", "NRT_STEPS", "NRT_LEVELS",
            "NRT_SIZES", "STRETTI_STEPS", "STRETTI_LEVELS", "STRETTI_SIZES", "DDX_STEPS", "DDX_LEVELS",
-           "DDX_RUNNER_LEVELS", "DDX_SIZES", "BAND_STEPS", "BAND_LEVELS",
+           "DDX_RUNNER_LEVELS", "DDX_SIZES", "HQ_STEPS", "HQ_LEVELS", "HQ_RUNNER_LEVELS", "HQ_SIZES", "BAND_STEPS", "BAND_LEVELS",
            "BAND_SIZES", "BAND57_STEPS", "BAND57_LEVELS", "BAND57_SIZES", "MARK_STEPS", "MARK_LEVELS", "MARK_SIZES", "NAMED_LEVELS",
            "PINNED_SIZES", "RESERVED_STEPS", "FASCE_JSON", "GEN_PIN_FINGERPRINT", "GEN_BAND_STEPS", "GEN_BAND_ERROR", "rc_level"]

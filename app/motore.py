@@ -342,7 +342,8 @@ class Motore:
             self._agg(spunte=sp, opzioni=op)
             if not all(sp.values()):
                 raise RuntimeError("Spunta tutte le voci: sono le condizioni che il kit chiede.")
-            cmds = P.giro(self.profilo, indicatore=bool(op.get("indicatore")), espelli=bool(op.get("espelli")) and not self.mac())
+            cmds = P.giro(self.profilo, indicatore=bool(op.get("indicatore")), espelli=bool(op.get("espelli")) and not self.mac(),
+                          togli=self.opzioni_applicate())
             return self._vai("conferma", comandi=cmds, opzioni=op, scopo="giro")
         raise RuntimeError("niente da fare qui")
 
@@ -370,7 +371,8 @@ class Motore:
             self._agg(spunte=sp, opzioni=op)
             if not all(sp.values()):
                 raise RuntimeError("Spunta tutte le voci: sono le condizioni che il kit chiede.")
-            cmds = P.giro(self.profilo, indicatore=bool(op.get("indicatore")), espelli=bool(op.get("espelli")) and not self.mac())
+            cmds = P.giro(self.profilo, indicatore=bool(op.get("indicatore")), espelli=bool(op.get("espelli")) and not self.mac(),
+                          togli=self.opzioni_applicate())
             self._agg(comandi=cmds, scopo="giro")
             return self._avvia_giro("giro", cmds, {"firmware": versione, "yes": yes or ""})
         if self.schermata == "conferma":

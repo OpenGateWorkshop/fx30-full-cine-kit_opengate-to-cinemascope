@@ -29,7 +29,9 @@ INDICATORI = {"mark-top": "H16", "mark-bottom": "G16"}
 RITORNO_INDICATORE = {"mark-top": ("mark-top-putback", "H17"), "mark-bottom": ("mark-bottom-putback", "G17")}
 # le opzioni (sezione «Opzionali», fuori dal giro): id -> (passo, passo del ritorno); l'NRT XML ha il posto, l'app lo offre se il kit
 # ce l'ha
-PASSI_OPZIONI = {"cardspeed": ("V19", "V20"), "playback": ("P29", "P30"), "ddxbase": ("DDX3", "DDX4"), "nrt": ("A19", "A20")}
+PASSI_OPZIONI = {"cardspeed": ("V19", "V20"), "playback": ("P29", "P30"), "ddxbase": ("DDX3", "DDX4"), "hq1080": ("HQ1080_1", "HQ1080_2"),
+                 "nrt": ("A19", "A20")}
+PRIMA_DEL_GIRO = ("hq1080",)     # opzioni che il giro di un profilo toglie per prime, se risultano applicate (1080 HQ: solo a camera di serie)
 PASSI_DDX = ("DDX1", "DDX2", "DDX3", "DDX4", "DDX5")         # ddxbase: controllo, caverne, salti; ritorno dei salti, delle caverne
 # la T2 (1:1 a 2560x2560, square2560 del kit): non è nell'app, ma lo stato la riconosce se è stata lanciata dal suo lanciatore
 PASSI_T2 = ("SQ16", "SQ19", "J5")
@@ -163,6 +165,8 @@ class Opzione:
 # senza. Il playback fix (P29) vuole una lettura che dica READY, cioè la camera ancora stock: dopo l'open gate il kit lo rifiuta senza
 # scrivere. Il card speed (V19) vuole solo l'identità del 6.01. L'NRT XML (A19) va dopo il pacchetto: scrive nell'XML la misura che il
 # pacchetto ha messo. «Torna a UHD» toglie per prime quelle che risultano applicate (su una camera già stock dicono «niente da fare»).
+# 1080 HQ (HQ1080_1) vuole anche lui la lettura READY, e con l'open gate in memoria non va: il giro di un profilo lo toglie per primo
+# (PRIMA_DEL_GIRO) quando le cartelle salvate lo danno applicato; il kit da riga di comando invece rifiuta e chiede hq1080-putback.
 OPZIONI = {
     "cardspeed": Opzione("Controllo della velocità della scheda spento (per un NVMe in un adattatore CFexpress A)",
                          Comando("bench", "apply", ("cardspeed",), "Controllo della velocità della scheda spento", ("V19",)),
@@ -176,6 +180,10 @@ OPZIONI = {
                        Comando("bench", "apply", ("ddxbase",), "Correzione dei pixel morti e caldi", ("DDX1", "DDX2", "DDX3")),
                        Comando("bench", "apply", ("ddxbase-putback",), "Toglie la correzione dei pixel", ("DDX4", "DDX5")),
                        "Quando vuoi; vale in Movie: dopo, esci e rientra in Movie. Agisce su open gate, 5.7K, T2 e sulle fasce 1.66 e 5.7K 1.78."),
+    "hq1080": Opzione("1080 HQ: in 1080p 59.94/50p la camera legge il sensore 1:1, senza saltare righe",
+                      Comando("bench", "apply", ("hq1080",), "1080 HQ", ("HQ1080_1",)),
+                      Comando("bench", "apply", ("hq1080-putback",), "Toglie 1080 HQ", ("HQ1080_2",)),
+                      "Solo con la camera di serie (1080p 59.94/50p): non insieme all'open gate o alle fasce. Il pacchetto e le fasce lo tolgono da soli prima di partire."),
     "nrt": Opzione("XML della clip con la misura vera del file (NRT XML)",
                    Comando("bench", "apply", ("nrt-xml",), "XML della clip con la misura vera", ("A19",)),
                    Comando("bench", "apply", ("nrt-xml-putback",), "Rimette l'XML della clip di serie", ("A20",)),
@@ -497,10 +505,10 @@ def per_id(pid):
     raise KeyError(pid)
 
 
-def giro(p, indicatore=False, espelli=True):
+def giro(p, indicatore=False, espelli=True, togli=()):
     """I comandi del clic: il giro del profilo, poi (5.7K, se scelto) l'indicatore dal kit di questa cartella, poi l'espulsione. Le
-    opzioni (OPZIONI) non ci sono mai: si applicano a parte."""
-    out = list(p.comandi)
+    opzioni (OPZIONI) non si applicano mai qui; quelle di PRIMA_DEL_GIRO che `togli` dà per applicate si tolgono prima di tutto."""
+    out = [OPZIONI[o].ritorno for o in PRIMA_DEL_GIRO if o in togli] + list(p.comandi)
     if indicatore and p.indicatore:
         out += [CHECK_4K, Comando("bench", "apply", (p.indicatore,), "Indicatore sullo schermo (%s)" % NOTA_INDICATORE[p.indicatore],
                                   (INDICATORI[p.indicatore],))]

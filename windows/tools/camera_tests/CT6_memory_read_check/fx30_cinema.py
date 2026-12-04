@@ -417,6 +417,9 @@ def main(a, steps):
     import fx30_stretti                              # T2 in memory: only its own put back (fx30_stretti.py)
     fx30_stretti.bind(A)
     fx30_stretti.guard(what)
+    import fx30_hq1080                               # 1080 HQ in memory: no sensor step
+    fx30_hq1080.bind(A)
+    fx30_hq1080.guard(what)
     why = band_conflict(what)                        # bands and open gate exclude each other
     if why:
         raise SystemExit(why + " Nothing was sent.")

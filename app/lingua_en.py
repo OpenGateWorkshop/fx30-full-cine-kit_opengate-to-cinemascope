@@ -285,6 +285,12 @@ EN = {
     "Toglie la correzione dei pixel": "Pixel correction removed",
     "Quando vuoi; vale in Movie: dopo, esci e rientra in Movie. Agisce su open gate, 5.7K, T2 e sulle fasce 1.66 e 5.7K 1.78.":
         "Any time; it takes effect in Movie: afterwards, leave Movie and enter it again. It acts on the open gate, 5.7K, T2 and the 1.66 and 5.7K 1.78 bands.",
+    "1080 HQ: in 1080p 59.94/50p la camera legge il sensore 1:1, senza saltare righe":
+        "1080 HQ: in 1080p 59.94/50p the camera reads the sensor 1:1, without skipping lines",
+    "1080 HQ": "1080 HQ",
+    "Toglie 1080 HQ": "1080 HQ removed",
+    "Solo con la camera di serie (1080p 59.94/50p): non insieme all'open gate o alle fasce. Il pacchetto e le fasce lo tolgono da soli prima di partire.":
+        "Only with the camera at stock (1080p 59.94/50p): not together with the open gate or the bands. The package and the bands take it out by themselves before they start.",
     "XML della clip con la misura vera del file (NRT XML)": "Clip XML with the file's real size (NRT XML)",
     "XML della clip con la misura vera": "Clip XML with the real size",
     "Rimette l'XML della clip di serie": "Clip XML back to stock",

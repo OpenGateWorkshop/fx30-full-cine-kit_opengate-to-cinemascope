@@ -102,6 +102,9 @@ WHY_DDX = ("ddxbase_fx30_v1 (base kit PR #35, its E15/D16/E16/E17/D17): the publ
            "0.13.0 gives other bytes from the same sources (helper_fx30/ddxbase_check.c, readcheck.c levels 16/17 with "
            "expected_words_ddxbase_fx30_*.h; recipe in helper_fx30/build_fx30_write.sh). Kept byte for byte.")
 NOT_REBUILT = {k: WHY_DDX for k in ("DDX1", "DDX2", "DDX3", "DDX4", "DDX5")}
+WHY_HQ = ("1080 HQ (base kit PR #34, its L41/L42): the published libraries were built with zig 0.17.1 from "
+          "contrib/fx30-6.01-1080p-oversample/src/fx30_1080pos.c (recipe: that folder's build.sh), not with this kit's zig 0.13.0. Kept byte for byte.")
+NOT_REBUILT.update({k: WHY_HQ for k in ("HQ1080_1", "HQ1080_2")})
 
 
 def flags():
