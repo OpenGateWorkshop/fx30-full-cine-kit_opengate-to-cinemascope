@@ -110,8 +110,6 @@ EN = {
     "In memoria c'è solo una parte di «%s»: %s. Togli la batteria 10 secondi (torna stock) prima di qualunque altra cosa.":
         "Only part of “%s” is in memory: %s. Take the battery out for 10 seconds (back to stock) before anything else.",
     "Indicatore sullo schermo: %s (un minuto in più)": "On-screen marker: %s (one more minute)",
-    "L'espulsione dal PC non è mai stata provata su una camera: va provata la prima volta che si usa.":
-        "Ejecting from the PC was never tried on a camera: it has to be tried the first time it is used.",
     "L'espulsione non è riuscita: stacca il cavo prima di passare in MOVIE.": "The eject did not work: unplug the cable before switching to MOVIE.",
     "LA SESSIONE SI E' INTERROTTA": "THE SESSION WAS CUT OFF",
     "La camera aveva solo una parte dello stato (dopo l'interruttore o il risparmio energetico): il giro l'ha completata.":
@@ -187,8 +185,8 @@ EN = {
     "Stacca il cavo, passa in MOVIE: la camera registra come di fabbrica (UHD 16:9).": "Unplug the cable, switch to MOVIE: the camera records as from the factory (UHD 16:9).",
     "Stacca il cavo, poi passa in MOVIE. Non riattaccarlo.": "Unplug the cable, then switch to MOVIE. Don't plug it back in.",
     "Stacca il cavo.": "Unplug the cable.",
-    "Su Mac l'espulsione dal PC non c'è: espelli la camera dal Finder (non provato) oppure stacca il cavo.":
-        "On a Mac there is no eject from the app: eject the camera from the Finder (not tried) or unplug the cable.",
+    "Su Mac l'espulsione dal PC non c'è: espelli la camera dal Finder oppure stacca il cavo.":
+        "On a Mac there is no eject from the app: eject the camera from the Finder or unplug the cable.",
     "Sul disco RAM c'è un risultato sconosciuto": "There is an unknown result on the RAM disk",
     "Sul disco RAM della camera c'è il risultato di una sessione che questo computer non riconosce (fatta da un altro computer o da una cartella del kit che l'app non conosce). Il kit non l'ha cancellato e non ha scritto niente. Togli la batteria 10 secondi (svuota il disco RAM e riporta la camera a stock) e rifai il giro.":
         "The camera's RAM disk holds the result of a session this computer does not recognise (made by another computer or by a kit folder the app does not know). The kit did not delete it and wrote nothing. Take the battery out for 10 seconds (it empties the RAM disk and brings the camera back to stock) and do the run again.",
@@ -216,7 +214,6 @@ EN = {
     "Sì": "Yes",
     "No": "No",
     "Fatto": "Done",
-    "mai provata in camera: va provata": "never tried on a camera: it has to be tried",
     "il kit non ha il 5.7K": "the kit has no 5.7K",
     "non fatto": "not done",
     "non riuscito": "did not work",
@@ -296,6 +293,7 @@ EN = {
     "applicato": "applied",
     "Togli": "Remove",
     "Opzionale: ": "Optional: ",
+    "Opzioni": "Options",
     "Quando vuoi, prima o dopo il pacchetto.": "Any time, before or after the package.",
     "Con la camera stock, prima del pacchetto: dopo l'open gate il kit non lo applica.":
         "With the camera at stock, before the package: after the open gate the kit does not apply it.",

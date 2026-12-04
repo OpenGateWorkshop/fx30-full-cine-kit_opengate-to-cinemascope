@@ -68,8 +68,7 @@ LIBUSB = {"linux": "Manca libusb-1.0: installa libusb-1.0-0 (Debian/Ubuntu), lib
 RAM_DISK = ("Sul disco RAM della camera c'è il risultato di una sessione che questo computer non riconosce (fatta da un altro computer "
             "o da una cartella del kit che l'app non conosce). Il kit non l'ha cancellato e non ha scritto niente. Togli la batteria "
             "10 secondi (svuota il disco RAM e riporta la camera a stock) e rifai il giro.")
-ESPELLI_MAC = "Su Mac l'espulsione dal PC non c'è: espelli la camera dal Finder (non provato) oppure stacca il cavo."
-ESPELLI_NON_PROVATA = "L'espulsione dal PC non è mai stata provata su una camera: va provata la prima volta che si usa."
+ESPELLI_MAC = "Su Mac l'espulsione dal PC non c'è: espelli la camera dal Finder oppure stacca il cavo."
 STATI_COMANDO = {"in_attesa": ("in attesa", "neutro"), "in_corso": ("in corso", "arancio"), "fatto": ("fatto", "verde"),
                  "fermo": ("fermato", "rosso"), "saltato": ("non fatto", "neutro"), "non_riuscito": ("non riuscito", "arancio")}
 
@@ -845,7 +844,7 @@ class Motore:
             v["righe"].append((ESPELLI_MAC, "neutro"))
         else:
             v["opzioni"].append(("espelli", "Espelli la camera dal PC alla fine (così passi in MOVIE senza staccare il cavo)",
-                                 bool(op.get("espelli")), "mai provata in camera: va provata"))
+                                 bool(op.get("espelli")), None))
         v["avvisi"] = P.AVVISI[:1]
         v["campi"] = list(CAMPI_GIRO)
         pronta = self.usb == "disco" and not self._blocco_linux()
@@ -880,8 +879,6 @@ class Motore:
             v["righe"].append(("Prima toglie l'indicatore dallo schermo: con l'indicatore acceso il ritorno si fermerebbe.", "neutro"))
         if ritorno:
             v["righe"].append(("Se la camera è già stock (batteria tolta da allora) ogni passo dice «niente da fare»: va bene.", "neutro"))
-        if any(c.quale == "espelli" for c in self.dati["comandi"]):
-            v["righe"].append((ESPELLI_NON_PROVATA, "arancio"))
         pronta = self.usb == "disco" and not self._blocco_linux()
         v["azioni"] = [("avvia", "Avvia il ritorno" if ritorno else "Applica lo schermo" if schermo else "Avvia il giro", pronta),
                        ("indietro", "Indietro", True)] + self._azione_smonta()

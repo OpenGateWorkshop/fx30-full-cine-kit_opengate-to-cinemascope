@@ -67,7 +67,7 @@ def prova_a_vuoto():
         print("%-4s %s\n     %s" % ("OK" if r.returncode == 0 else "NO", titolo, coda))
         ok = ok and r.returncode == 0
     if not m.k.ha("57"):
-        print("     (il kit non ha il 5.7K: i suoi comandi non sono stati provati)")
+        print("     (il kit non ha il 5.7K: i suoi comandi non sono stati lanciati)")
     print("Prova a vuoto %s: niente è stato mandato a nessun dispositivo." % ("riuscita" if ok else "NON riuscita"))
     return 0 if ok else 1
 
