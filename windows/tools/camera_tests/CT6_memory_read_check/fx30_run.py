@@ -160,8 +160,8 @@ def write_result(data):
     text = data.decode("utf8", "replace")
     lines = text.split("\n")
     pick = lambda start: next((ln for ln in lines if ln.startswith(start)), None)
-    verdict = pick("== level 18 verdict: ")              # F18 / V18, the flash and card-speed steps' read-only checks: READY, APPLIED or NOT READY
-    outcome = (verdict[len("== level 18 verdict: "):].split(":")[0] if verdict else
+    verdict = next((ln for ln in lines if ln.startswith("== level ") and " verdict: " in ln), None)  # F18 / V18 / DDX1 read-only checks
+    outcome = (verdict.split(" verdict: ", 1)[1].split(":")[0] if verdict else
                "UNDO INCOMPLETE" if pick("!! UNDO INCOMPLETE") or pick("UNDO INCOMPLETE") else "DONE" if pick("DONE: ") else "NOTHING TO DO" if pick("NOTHING TO DO") else
                "NOT DONE (everything put back)" if pick("NOT DONE: ") else "NOTHING WRITTEN" if any("nothing is written" in ln for ln in lines) else "UNKNOWN")
     problems, notes = split_problems(lines)
@@ -459,7 +459,8 @@ def known_answer(session, camera):
 def run_helper(data):
     """What loading the uploaded bytes gives on a model FX30: the real AArch64 code in Unicorn if it is installed, else a canned text."""
     if WHICH in WRITE_STEPS:                        # the write libraries are emulated by helper_fx30/emu_fx30_write.py (and emu_fx30_flash.py); here only the session flow
-        last = ("== level 18 verdict: READY: every guard is as in the file and every site holds the stock bytes (canned)" if WHICH in ("F18", "V18")
+        last = ("== level 15 verdict: READY: all guards and sites stock (canned)" if WHICH == "DDX1"
+                else "== level 18 verdict: READY: every guard is as in the file and every site holds the stock bytes (canned)" if WHICH in ("F18", "V18")
                 else "DONE: every site holds the target bytes (canned)")
         text = "readcheck 1 level %s\neuid 0\n== level %s\n%s\n== done, bytes written before this line: 0\n" % (rc_level(WHICH), rc_level(WHICH), last)
         return text.encode(), "canned"

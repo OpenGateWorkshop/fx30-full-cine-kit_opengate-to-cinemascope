@@ -200,7 +200,7 @@ def main(a, steps):
     import fx30_cinema
     fx30_cinema.bind(A)
     what = a.what
-    if a.no_screen or a.no_meta or a.variant_b or a.k57 or a.q420 or a.with150 or a.with422 or a.with_u19 or a.replug or a.movie_check:
+    if a.no_screen or a.no_meta or a.variant_b or a.k57 or a.q420 or a.with150 or a.with422 or a.with_u19 or a.replug or a.movie_check or a.ddxbase:
         raise SystemExit("%s takes only --dry-run, --selftest and --no-movie-session. Nothing was sent." % what)
     applying = what == "square2560"
     for k in steps:                                  # every library must be the pinned one before anything starts

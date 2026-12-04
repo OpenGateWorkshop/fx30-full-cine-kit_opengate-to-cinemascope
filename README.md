@@ -37,6 +37,7 @@ Not affiliated with Sony. Use at your own risk.
 - Card-speed check off: for an NVMe drive in a CFexpress Type A adapter.
 - Playback fix.
 - NRT XML: the clip's XML says the file's real size.
+- Dead and hot pixels corrected in open gate (ddxbase, from another contributor: see "Parts taken from other contributors").
 
 Each one is applied separately from the package, at your own risk.
 
@@ -92,8 +93,8 @@ Tested on one FX30, firmware 6.01, NTSC, in early December 2026:
 - the 5.7K band 2.66 (5760×2176) at 300 and 70 Mbit/s, with its screen step;
 - the screen mark.
 
-Everything else is built with the same rules and tested on the PC only. That includes the other bands, the optional steps, NRT XML
-and the 1:1 below.
+Everything else is built with the same rules and tested on the PC only. That includes the other bands, the optional steps, NRT XML,
+ddxbase and the 1:1 below.
 
 ## Commands
 
@@ -110,6 +111,7 @@ through the app.
 | Eject | `fx30_espelli.py --solo` | The camera leaves its USB screen, so Movie can be set with the cable in. |
 | NRT XML | `fx30_apply.py nrt-xml` / `nrt-xml-putback` | A19 / A20, from the base kit's `contrib/fx30_nrt_xml`. Goes after the package, in the same power-on. |
 | 1:1, 2560×2560 (test) | `fx30_apply.py square2560` / `square2560-putback` (`stretti_t2_*.cmd`) | A square file on the 3.8K base. Not in the app yet. |
+| Dead and hot pixels | `fx30_apply.py ddxbase` / `ddxbase-putback` / `ddxbase-check` (`ddxbase_*.cmd`), or `--ddxbase` with `apply` / `putback` | DDX1 to DDX5: in the open-gate movie modes the camera's defect-pixel correction uses its full-sensor table. Acts on the open gate, the 5.7K, the 1:1 and the 1.66 and 5.7K 1.78 bands; on the other bands nothing changes. After it, leave Movie and enter it again. |
 
 This kit's code lives in its own modules (`fx30_steps_extra.py`, `fx30_cinema.py`, `fx30_fascia.py`, `fx30_espelli.py`,
 `fx30_stretti.py`) and its own folders (`app/`, `windows/tools/fasce/`, `indicatore/`, `og70m/`, `cinema/`, `libs/`).
@@ -122,6 +124,9 @@ Every library rebuilds byte for byte from this repository, the base kit's and th
     python -I -B windows/tools/libs/build_libs.py --verify
 
 `--verify` builds all of them in a temporary folder. It compares each one with `helper_fx30/` and with its pin.
+
+Five libraries are the exception: ddxbase's DDX1 to DDX5 are kept exactly as their contributor published them. They were built with
+clang / LLD 22.1.8, and zig 0.13.0 gives other bytes from the same sources, so `--verify` checks them against their pins only.
 
 The firmware is not needed. The libraries that call into the camera's `libsencore.so` link against `libsencore_stub.s`, a stand-in
 with no code.
@@ -139,24 +144,47 @@ As GPL v3 section 5(a) asks, these are the base kit's files that this kit modifi
 
 - **`fx30_run.py`:**
   - registers this kit's steps;
-  - reads the bands and the screen mark in a check or dump.
+  - reads the bands and the screen mark in a check or dump;
+  - reads any "== level N verdict:" line, as the base kit's later version does (for DDX1).
 - **`fx30_apply.py`:**
   - adds the 5.7K bit-rate, chroma and band commands, `--con-u19`, and U20 in `putback`;
-  - hands the 3.8K band and mark commands over to `fx30_cinema.py`.
+  - hands the 3.8K band and mark commands over to `fx30_cinema.py`;
+  - adds `ddxbase`, `ddxbase-putback` and `ddxbase-check` with this kit's step names.
+- **`helper_fx30/build_fx30_write.sh`:** the base kit's later version, with ddxbase's outputs named DDX1 to DDX5.
 - **`helper/readcheck.c`:**
   - the level numbers of this kit's steps;
   - for J5 / J6, the code of levels 105 / 106.
 - **`ct1_common.py`:**
   - a guard for the eject's SCSI commands;
   - no console window for the USB listing.
-- **`README.md`:** now this file. The base kit's README is `README-BASE-KIT.md`.
+- **`README.md`:** now this file. The base kit's README is `README-BASE-KIT.md`, with the lines its later version adds for ddxbase.
 - **`.gitignore`.**
+
+## Parts taken from other contributors
+
+So that anyone can see what came from where and rebuild it, these are the parts of this kit that other people wrote, as they are named
+here. "Library level" is the number a library prints in its result; "runner level" is `fx30_run.py`'s own number for the step.
+
+| Who | Repository, PR | Commit | What it does | Their step names | Names in this kit | Library level / runner level | Libraries |
+|---|---|---|---|---|---|---|---|
+| Maximapple | ArcaneLantern/fx30-open-gate-test, PR #35 | 8ed61b2, 796ed5c (merge 350c380) | ddxbase_fx30_v1: dead and hot pixels corrected in open gate (the camera's full-sensor defect table, shifted for the FX30's slices) | E15, D16, E16, E17, D17 | DDX1 (check), DDX2 (caves), DDX3 (commit), DDX4 (commit back), DDX5 (caves back) | 15, 16, 16, 17, 17 / 8001-8005 | theirs, byte for byte (built with clang / LLD 22.1.8; not rebuilt here) |
+| jeromykovatana | ArcaneLantern/fx30-open-gate-test, PR #30 (`contrib/fx30_nrt_xml`) | 1f6cf07 (merge 8d30dec) | NRT XML: the clip's XML says the open gate's size (design `nrt_xml_fx30_601_guarded` and its verifier) | none (a design, no steps) | A19 / A20 (design `nrt_xml_misure_fx30_v1`, made from theirs to follow the file's own size) | 149 / 1149, 150 / 1150 | built here (zig 0.13.0) |
+| Athiril (ArcaneLantern), base kit | ArcaneLantern/fx30-open-gate-test | 0846105 | card-speed check off | V18, V19, V20 | V18, V19, V20 (the app's "Optional" section) | 18 / 918, 19 / 919, 20 / 920 | theirs; rebuilt identical here |
+| Athiril (ArcaneLantern), base kit | ArcaneLantern/fx30-open-gate-test | 8455042 | playback fix (`avdec8k_fx30_v1`) | P29, P30 | P29, P30 (the app's "Optional" section) | 29 / 629, 30 / 630 | theirs; rebuilt identical here |
+| Athiril (ArcaneLantern), base kit | ArcaneLantern/fx30-open-gate-test | 69fbfcc | `one_session.py`: every step of a run in one USB session | (all steps) | used as it is by `apply --con-u19` and the 5.7K package | — | — |
+| jeromykovatana | ArcaneLantern/fx30-open-gate-test, PR #25 | merge 73d1b8d | the macOS detach check | — | used as it is | — | — |
+
+Also from the base kit's later main (1c70157, December 2026), with PR #35: the reading of any "== level N verdict:" line in
+`fx30_run.py`, `helper_fx30/gen_fx30_write.py`, `helper_fx30/build_fx30_write.sh` (outputs renamed DDX1-DDX5), `desktop/kit_options.json`,
+ddxbase's designs and headers, `helper_fx30/ddxbase_check.c`, its launchers (step names changed to DDX1-DDX5) and its lines in
+`README-BASE-KIT.md`. Not taken: PR #34 (1080p oversampling, L41 / L42) and PR #38 (HDMI 3:2, `contrib/fx30_hdmi_3x2`: to come).
 
 ## Credit and license
 
 **Credit**
 - The base kit is by ArcaneLantern, with the contributors credited in its README: t2r05, @resaviews, jeromykovatana, Maxim and
   Kwitglasses.
+- ddxbase is by Maximapple; the NRT XML design is by jeromykovatana (see "Parts taken from other contributors").
 - It is built on [Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE) by ma1co.
 
 **License**
@@ -166,5 +194,6 @@ As GPL v3 section 5(a) asks, these are the base kit's files that this kit modifi
 
 ## Still to do
 
-- **NRT XML and 1:1:** a clip from a camera still has to confirm them.
+- **NRT XML, 1:1 and ddxbase:** a clip from a camera still has to confirm them. For ddxbase: lens cap on, high ISO, one clip before
+  and one after.
 - **The app:** it has no "About" window with the license and the credits yet.

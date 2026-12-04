@@ -387,7 +387,7 @@ def say_mixed_state(rec):
 def main(a, steps):
     """One of COMMANDS, from fx30_apply.main (the arguments already parsed)."""
     what = a.what
-    if a.no_screen or a.no_meta or a.variant_b or a.k57 or a.q420 or a.with150 or a.with422 or a.with_u19 or a.replug or a.movie_check:
+    if a.no_screen or a.no_meta or a.variant_b or a.k57 or a.q420 or a.with150 or a.with422 or a.with_u19 or a.replug or a.movie_check or a.ddxbase:
         raise SystemExit("%s takes only --dry-run, --selftest and --no-movie-session. Nothing was sent." % what)
     applying = what in BAND_APPLY or what in OG70_APPLY or what in ("mark-top", "mark-bottom")
     closing = what in BAND_APPLY

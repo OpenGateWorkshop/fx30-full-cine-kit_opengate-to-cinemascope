@@ -29,12 +29,13 @@ INDICATORI = {"mark-top": "H16", "mark-bottom": "G16"}
 RITORNO_INDICATORE = {"mark-top": ("mark-top-putback", "H17"), "mark-bottom": ("mark-bottom-putback", "G17")}
 # le opzioni (sezione «Opzionali», fuori dal giro): id -> (passo, passo del ritorno); l'NRT XML ha il posto, l'app lo offre se il kit
 # ce l'ha
-PASSI_OPZIONI = {"cardspeed": ("V19", "V20"), "playback": ("P29", "P30"), "nrt": ("A19", "A20")}
+PASSI_OPZIONI = {"cardspeed": ("V19", "V20"), "playback": ("P29", "P30"), "ddxbase": ("DDX3", "DDX4"), "nrt": ("A19", "A20")}
+PASSI_DDX = ("DDX1", "DDX2", "DDX3", "DDX4", "DDX5")         # ddxbase: controllo, caverne, salti; ritorno dei salti, delle caverne
 # la T2 (1:1 a 2560x2560, square2560 del kit): non è nell'app, ma lo stato la riconosce se è stata lanciata dal suo lanciatore
 PASSI_T2 = ("SQ16", "SQ19", "J5")
 PASSI_RITORNO_T2 = ("SQ17", "SQ20", "J6")
 PASSI_DI_SCRITTURA_NOTI = set(PASSI_4K[1:] + PASSI_57[1:] + PASSI_RITORNO_4K + PASSI_RITORNO_57) | set(INDICATORI.values()) | {
-    v[1] for v in RITORNO_INDICATORE.values()} | {k for v in PASSI_OPZIONI.values() for k in v} | set(PASSI_T2 + PASSI_RITORNO_T2)
+    v[1] for v in RITORNO_INDICATORE.values()} | {k for v in PASSI_OPZIONI.values() for k in v} | set(PASSI_T2 + PASSI_RITORNO_T2) | set(PASSI_DDX)
 
 ATTIVO, NON_APPLICATO, DISACCORDO, NON_CONFRONTATO, MANCANTE = "attivo", "non_applicato", "disaccordo", "non_confrontato", "mancante"
 
@@ -171,6 +172,10 @@ OPZIONI = {
                         Comando("bench", "apply", ("playback",), "Playback fix", ("P29",)),
                         Comando("bench", "apply", ("playback-putback",), "Toglie il playback fix", ("P30",)),
                         "Con la camera stock, prima del pacchetto: dopo l'open gate il kit non lo applica."),
+    "ddxbase": Opzione("Pixel morti e caldi corretti in open gate (ddxbase)",
+                       Comando("bench", "apply", ("ddxbase",), "Correzione dei pixel morti e caldi", ("DDX1", "DDX2", "DDX3")),
+                       Comando("bench", "apply", ("ddxbase-putback",), "Toglie la correzione dei pixel", ("DDX4", "DDX5")),
+                       "Quando vuoi; vale in Movie: dopo, esci e rientra in Movie. Agisce su open gate, 5.7K, T2 e sulle fasce 1.66 e 5.7K 1.78."),
     "nrt": Opzione("XML della clip con la misura vera del file (NRT XML)",
                    Comando("bench", "apply", ("nrt-xml",), "XML della clip con la misura vera", ("A19",)),
                    Comando("bench", "apply", ("nrt-xml-putback",), "Rimette l'XML della clip di serie", ("A20",)),
@@ -456,7 +461,8 @@ def sessioni(comandi):
     for c in comandi:
         if c.quale == "espelli":
             continue
-        if c.quale == "lettura" or tuple(c.argomenti) == kit.APPLY_4K or (c.kit == "57" and c.argomenti[:1] != ("putback",)):
+        if (c.quale == "lettura" or tuple(c.argomenti) == kit.APPLY_4K or (c.kit == "57" and c.argomenti[:1] != ("putback",))
+                or tuple(c.argomenti) in (("ddxbase",), ("ddxbase-putback",))):      # ddxbase: i suoi passi in una sessione
             n = 1
         else:
             n = max(1, len([k for k in c.passi if k not in ("check", "check57")]))

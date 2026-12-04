@@ -97,6 +97,28 @@ STRETTI_STEPS = {
              "put back the encoder side of T2 ogfile2560sq_hs_s_fx30_v1"),
 }
 STRETTI_LEVELS = {"J5": 6005, "J6": 6006, "SQ16": 6116, "SQ17": 6117, "SQ19": 6119, "SQ20": 6120}
+
+# ------------------------------------------------------------------------------------------- ddxbase (from another contributor)
+# The open-gate dead/hot-pixel fix ddxbase_fx30_v1 (Maximapple, base kit PR #35, commits 8ed61b2 and 796ed5c): the base kit's E15 / D16 /
+# E16 / E17 / D17, renamed here because D16 / D17 are the 2.40 band's screen steps. The libraries are the published ones, byte for byte
+# (built with clang / LLD 22.1.8, so windows/tools/libs/build_libs.py does not rebuild them). DDX1 is the read-only check (ddxbase_check.c,
+# "== level 15 verdict: ..."); DDX2 / DDX3 apply the caves and the two commit words (readcheck.c level 16); DDX4 / DDX5 put back the commit
+# words first, then the caves (level 17). The runner's numbers 8001-8005 are this kit's.
+DDX_STEPS = {
+    "DDX1": ("libJit_fx30_DDX1.so", "41d434b29d15a718d7f39159411194a9c30ea010a6a645fb6d7e7f4cd6b5f429",
+             "check (read-only) ddxbase_fx30_v1: all 6 guards, 133 cave words and 2 commit words; no write (base kit E15)"),
+    "DDX2": ("libJit_fx30_DDX2.so", "cc12f15edb5d2c6c1f3c729c170915bacd1741ead9f2f3b362e7bfd1c1928edb",
+             "apply ddxbase_fx30_v1 step 1 (caves: 133 dead-code words at 0xb79dc0..0xb79fd4; base kit D16)"),
+    "DDX3": ("libJit_fx30_DDX3.so", "eef502e1b7b30cac9c08c106fb57136382fd0ea999174abdf44718fb7eb98056",
+             "apply ddxbase_fx30_v1 step 2 (2 atomic commit words at 0x723c8c and 0x825bb4; base kit E16)"),
+    "DDX4": ("libJit_fx30_DDX4.so", "320206a0f7f9c5a177c901ee6378c708e463eb19ec60bb48fc4a9f2cee00d21e",
+             "put back ddxbase_fx30_v1 step 2 (the 2 commit words back to stock; base kit E17)"),
+    "DDX5": ("libJit_fx30_DDX5.so", "812e01099cf68fd952459706bf79d9032208ebf7d8c890cce32af0b1f2b1bf76",
+             "put back ddxbase_fx30_v1 step 1 (zero the 133 cave words; base kit D17)"),
+}
+DDX_LEVELS = {"DDX1": 15, "DDX2": 16, "DDX3": 16, "DDX4": 17, "DDX5": 17}             # the level each library prints
+DDX_RUNNER_LEVELS = {"DDX1": 8001, "DDX2": 8002, "DDX3": 8003, "DDX4": 8004, "DDX5": 8005}
+DDX_SIZES = {"DDX1": 13440, "DDX2": 17968, "DDX3": 16608, "DDX4": 16608, "DDX5": 17968}
 STRETTI_SIZES = {"J5": 29792, "J6": 29808, "SQ16": 16344, "SQ17": 16344, "SQ19": 29608, "SQ20": 29616}
 NRT_SIZES = {"A19": 18808, "A20": 18512}
 
@@ -265,6 +287,11 @@ def register(write_steps, pins, levels):
         levels.update({k: 1000 + n for k, n in lv.items()})
         NAMED_LEVELS.update(lv)
         PINNED_SIZES.update(sz)
+    write_steps.update(DDX_STEPS)                    # ddxbase: its own runner numbers (8001-8005), the levels its libraries print
+    pins.update({k: v[:2] for k, v in DDX_STEPS.items()})
+    levels.update(DDX_RUNNER_LEVELS)
+    NAMED_LEVELS.update(DDX_LEVELS)
+    PINNED_SIZES.update(DDX_SIZES)
     taken = [k for k, n in levels.items() if (k in RESERVED_STEPS or n in RESERVED_STEPS.values()) and RESERVED_STEPS.get(k) != n]
     if taken:
         raise SystemExit("fx30_steps_extra.py: %s use a name or a level kept for the NRT XML step" % ", ".join(sorted(taken)))
@@ -285,6 +312,7 @@ def refusal_lines(lines, which, harmless):
 
 
 __all__ = ["BITRATE57_STEPS", "BITRATE57_LEVELS", "BITRATE57_SIZES", "OG70_STEPS", "OG70_LEVELS", "OG70_SIZES", "NRT_STEPS", "NRT_LEVELS",
-           "NRT_SIZES", "STRETTI_STEPS", "STRETTI_LEVELS", "STRETTI_SIZES", "BAND_STEPS", "BAND_LEVELS",
+           "NRT_SIZES", "STRETTI_STEPS", "STRETTI_LEVELS", "STRETTI_SIZES", "DDX_STEPS", "DDX_LEVELS",
+           "DDX_RUNNER_LEVELS", "DDX_SIZES", "BAND_STEPS", "BAND_LEVELS",
            "BAND_SIZES", "BAND57_STEPS", "BAND57_LEVELS", "BAND57_SIZES", "MARK_STEPS", "MARK_LEVELS", "MARK_SIZES", "NAMED_LEVELS",
            "PINNED_SIZES", "RESERVED_STEPS", "FASCE_JSON", "GEN_PIN_FINGERPRINT", "GEN_BAND_STEPS", "GEN_BAND_ERROR", "rc_level"]

@@ -97,6 +97,11 @@ OTHER = {"check": ("fx30read.c", "-DDUMP=0 +SEN"), "dump": ("fx30read.c", "-DDUM
          "dump57": ("fx30read.c", "-DDUMP=1 '-DEXPECTED_H=\"fx30_expected57.h\"' +SEN")}
 OTHER.update({"V%d" % n: ("fx30cardspeed.c", "-DLEVEL=%d" % n) for n in (18, 19, 20)})
 OTHER.update({"F%d" % n: ("fx30flash.c", "-DLEVEL=%d" % n) for n in (18, 19, 20)})
+# Libraries kept as their contributor published them and not rebuilt here, with the reason. --verify checks each against its pin.
+WHY_DDX = ("ddxbase_fx30_v1 (base kit PR #35, its E15/D16/E16/E17/D17): the published libraries were built with clang / LLD 22.1.8, and zig "
+           "0.13.0 gives other bytes from the same sources (helper_fx30/ddxbase_check.c, readcheck.c levels 16/17 with "
+           "expected_words_ddxbase_fx30_*.h; recipe in helper_fx30/build_fx30_write.sh). Kept byte for byte.")
+NOT_REBUILT = {k: WHY_DDX for k in ("DDX1", "DDX2", "DDX3", "DDX4", "DDX5")}
 
 
 def flags():
@@ -150,6 +155,8 @@ def main(argv=None):
         for k in steps:
             src, line = OTHER.get(k, ("readcheck.c", LINES.get(k)))
             print("%-8s %s %s" % (k, src, line.replace("+SEN", "libsencore.so")))
+        for k, why in sorted(NOT_REBUILT.items()):
+            print("%-8s not rebuilt here: %s" % (k, why))
         return 0
     if not (a.verify or a.write):
         ap.error("--verify, --write or --list")
@@ -167,11 +174,19 @@ def main(argv=None):
             bad += not ok
             print("%s %6d %-8s %s" % (sha(so), so.stat().st_size, k, "SAME as helper_fx30/ and the pin" if ok else
                                        "DIFFERENT (file %s, pin %s)" % (sha(kit)[:16] if kit.is_file() else "missing", (pinned.get(k) or (0, "none"))[1][:16])))
+    if a.verify and not a.only:                      # the libraries not rebuilt here: the file must be the pinned one
+        for k, why in sorted(NOT_REBUILT.items()):
+            kit = HF / pinned[k][0]
+            ok = kit.is_file() and sha(kit) == pinned[k][1]
+            bad += not ok
+            print("%s %6d %-8s %s" % (sha(kit) if kit.is_file() else "missing".ljust(64), kit.stat().st_size if kit.is_file() else 0, k,
+                                       "SAME as the pin (not rebuilt here: published by its contributor)" if ok else "DIFFERENT from the pin"))
     if a.verify:
-        missing = sorted(set(pinned) - set(steps)) if not a.only else []
+        missing = sorted(set(pinned) - set(steps) - set(NOT_REBUILT)) if not a.only else []
         if missing:
             print("pinned but with no build line: %s" % " ".join(missing))
-        print("%d built, %d different%s" % (len(steps), bad, ", %d pinned without a build line" % len(missing) if missing else ""))
+        print("%d built, %d kept as published, %d different%s" % (len(steps), 0 if a.only else len(NOT_REBUILT), bad,
+                                                                 ", %d pinned without a build line" % len(missing) if missing else ""))
         return 1 if bad or missing else 0
     return 0
 
