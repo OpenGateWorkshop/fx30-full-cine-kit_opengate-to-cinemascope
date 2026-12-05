@@ -97,6 +97,10 @@ class Run:
         self.path, self.reads, self.writes, self.calls, self.r0, self.bad = set(), [], [], [], None, None
 
 
+def reg_default(n):
+    return ARG + n * 0x100000 + 0x80000
+
+
 def emulate(code_pages, entry, fixed):
     """One run of the function at `entry` with the inputs in `fixed` (others 0). Returns a Run."""
     from unicorn import Uc, UcError, UC_ARCH_ARM, UC_MODE_THUMB, UC_HOOK_MEM_READ, UC_HOOK_MEM_WRITE, UC_HOOK_CODE, \
@@ -111,9 +115,10 @@ def emulate(code_pages, entry, fixed):
     uc.mem_map(STACK, 0x10000, UC_PROT_ALL)
     uc.mem_map(STOP, 0x1000, UC_PROT_ALL)
     uc.mem_write(STOP, b"\x70\x47" * 0x800)
-    for n in range(4):
+    for n in range(4):                             # the four register arguments are inputs too; not fixed, each points to its own area
         uc.mem_map(ARG + n * 0x100000, 0x100000, UC_PROT_ALL)
-        uc.reg_write((A.UC_ARM_REG_R0, A.UC_ARM_REG_R1, A.UC_ARM_REG_R2, A.UC_ARM_REG_R3)[n], ARG + n * 0x100000 + 0x80000)
+        uc.reg_write((A.UC_ARM_REG_R0, A.UC_ARM_REG_R1, A.UC_ARM_REG_R2, A.UC_ARM_REG_R3)[n], fixed.get("r%d" % n, reg_default(n)))
+    r.reads += ["r0", "r1", "r2", "r3"]
     uc.reg_write(A.UC_ARM_REG_SP, STACK + 0xF000)
     uc.reg_write(A.UC_ARM_REG_LR, STOP | 1)
     written, stubs, ncall = set(), set(), {}
@@ -197,16 +202,19 @@ def explore(code_pages, entry, cands, known):
             leaves.append((decisive, res))
             return
         k = free[0]
+        reg = re.fullmatch(r"r[0-3]", k)
+        default = reg_default(int(k[1])) if reg else 0
         groups = {}
-        for v in cands:
+        for v in cands + ([default] if reg else []):
             runs[0] += 1
             rr = emulate(code_pages, entry, dict(fixed, **{k: v}))
             groups.setdefault((rr.path, tuple(picked_modes(rr, known))), []).append(v)
         if len(groups) == 1:
-            go(dict(fixed, **{k: 0}), decisive)
+            go(dict(fixed, **{k: default}), decisive)
             return
         for vals in groups.values():
-            go(dict(fixed, **{k: vals[0]}), dict(decisive, **{k: vals}))
+            shown = ([v for v in vals if v != default] or ["a pointer"]) if reg else vals
+            go(dict(fixed, **{k: vals[0]}), dict(decisive, **{k: shown}))
 
     go({}, {})
     return leaves, runs[0]
@@ -219,7 +227,9 @@ def picked_modes(res, known):
 
 
 def short(vals, every):
-    if len(vals) == len(every):
+    if vals == ["a pointer"]:
+        return "anything else (a pointer)"
+    if len(vals) >= len(every):
         return "any"
     if len(vals) > 12:
         rest = sorted(set(every) - set(vals))
@@ -258,6 +268,8 @@ def report(pages, known, out_lines, dis_lines):
             what = ", ".join("%#06x (column %s: %s)" % (m, known[m], COLUMN.get(known[m], "see the sensor matrix")) for m in modes) or "no known mode"
             say("   %2d. %s" % (k, cond))
             say("       -> %s%s%s" % (what, ("   [" + "; ".join(tags) + "]") if tags else "", ("   !! " + res.bad) if res.bad else ""))
+            say("          returns %s; second argument of each call: %s" % ("%#x" % res.r0 if res.r0 is not None else "-",
+                                                                         ", ".join("%#x(%#x)" % (a, args[1]) for a, args in res.calls) or "no call"))
         say("")
 
 
