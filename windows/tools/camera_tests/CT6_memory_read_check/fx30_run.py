@@ -46,8 +46,11 @@ PINS = {"check": ("libJit_fx30_check.so", "6ebb1d807abee22521a20e9f199f61cfe90ec
         # the 5.7K twin (2026-11-28): the same source with the 5.7K designs as its targets (helper_fx30/gen_fx30.py --57). A camera in the 5.7K
         # state is READY to these two; the ordinary pair calls its picture records and encoder sites OTHER.
         "check57": ("libJit_fx30_check57.so", "1e34bebd6b828ae6dee3b18c5141722fb2b9719ca147317d56dade8068f00ac2"),
-        "dump57": ("libJit_fx30_dump57.so", "89462da53e9c40f94932273cb91d4c4347ad74076ad4bdf3c0b0d231d6e2dc8c")}
-LEVELS = {"check": 101, "dump": 102, "check57": 103, "dump57": 104}              # numbers outside the A7 IV runner's own levels: none of its level-specific code runs
+        "dump57": ("libJit_fx30_dump57.so", "89462da53e9c40f94932273cb91d4c4347ad74076ad4bdf3c0b0d231d6e2dc8c"),
+        # the dump plus the two coprocessor code pages of the 1080p drive-mode choice, 0x46B000 (RecGetMode) and 0xA7C000 (LiveGetMode)
+        # (2026-12-05; helper_fx30/gen_fx30_hd.py, build_fx30.sh dumphd). Read-only; windows/tools/hd_modes/hd_modes.py reads its pages.
+        "dumphd": ("libJit_fx30_dumphd.so", "630bc06067a945dc1dd8bf7e10dced646c5938091a9b9233d338eb9a90485020")}
+LEVELS = {"check": 101, "dump": 102, "check57": 103, "dump57": 104, "dumphd": 107}              # numbers outside the A7 IV runner's own levels: none of its level-specific code runs
 # THE WRITE STEPS. Each is one library built from the A7 IV helper's write code with this camera's tables (helper_fx30/build_fx30_write.sh).
 # They change the running camera's memory until a cold boot. They are run through fx30_apply.py, never by a launcher of the read-only kit.
 WRITE_STEPS = {
@@ -138,7 +141,7 @@ EXTRA_LIBS = {}                                   # --remove-library: one more f
 
 
 def known_libs():
-    out = {sha: "this kit's %s library (%s)" % ("read-only " + k if k in ("check", "dump") else "step " + k, name) for k, (name, sha) in PINS.items()}
+    out = {sha: "this kit's %s library (%s)" % ("read-only " + k if k in ("check", "dump", "dumphd") else "step " + k, name) for k, (name, sha) in PINS.items()}
     out.update(EARLIER_LIBS)
     out.update(EXTRA_LIBS)
     return out
@@ -471,7 +474,7 @@ def run_helper(data):
         # The first line as the library prints it (fx30read.c run(): FX30_LABEL, then " check" or " dump"): the 5.7K twins say "5.7K check" /
         # "5.7K dump", not "check57" (with "check57" the one-session gate check_ready57 would refuse the canned check, and the self-test
         # run_live does before the camera would fail).
-        label = {"check57": "5.7K check", "dump57": "5.7K dump"}.get(WHICH, WHICH)
+        label = {"check57": "5.7K check", "dump57": "5.7K dump", "dumphd": "hd-modes dump"}.get(WHICH, WHICH)
         text = ("fx30read fx30read_v2 %s for ILME-FX30 6.01; read-only\n== file /proc/version\nLinux (simulated)\n\n== end 18 bytes\n"
                 "identity (canned) SAME as the 6.01 update\n== summary\nVERDICT READY (canned)\n== done\n" % label)
         return text.encode(), "canned"

@@ -135,10 +135,11 @@ through the app.
 | NRT XML | `fx30_apply.py nrt-xml` / `nrt-xml-putback` | A19 / A20, from the base kit's `contrib/fx30_nrt_xml`. Goes after the package, in the same power-on. |
 | 1:1, 2560×2560 (test) | `fx30_apply.py square2560` / `square2560-putback` (`stretti_t2_*.cmd`) | A square file on the 3.8K base. Not in the app yet. |
 | Dead and hot pixels | `fx30_apply.py ddxbase` / `ddxbase-putback` / `ddxbase-check` (`ddxbase_*.cmd`), or `--ddxbase` with `apply` / `putback` | DDX1 to DDX5: in the open-gate movie modes the camera's defect-pixel correction uses its full-sensor table. Acts on the open gate, the 5.7K, the 1:1 and the 1.66 and 5.7K 1.78 bands; on the other bands nothing changes. After it, leave Movie and enter it again. |
+| 1080 HQ modes (read-only) | `fx30_run.py dumphd` (`dump_hd_modes.cmd`) | The dump plus the two coprocessor code pages that pick the 1080p drive mode (0x0046B000 RecGetMode, 0x00A7C000 LiveGetMode). `windows/tools/hd_modes/hd_modes.py <session folder>` then disassembles both functions and lists the drive mode each input picks (it needs `pip install unicorn capstone`). |
 | 1080 HQ | `fx30_apply.py hq1080` / `hq1080-putback` (`hq1080_*.cmd`) | HQ1080_1 / HQ1080_2: in 1080p at 59.94p and 50p the camera asks for the 4K 60p 1:1 sensor read-out instead of the 3x3 line-skipping one, and scales to 1920×1080. It changes the sensor read-out, not the codec, so it applies to every HD file format at those rates. Only with the camera at stock: `hq1080` runs only right after a read-only check that says READY, in the same session; while the saved sessions show it applied, `apply`, the switches, the bands and `square2560` refuse until `hq1080-putback` has run (after a battery pull it says NOTHING TO DO). The app takes it out by itself before the package or a band. |
 
 This kit's code lives in its own modules (`fx30_steps_extra.py`, `fx30_cinema.py`, `fx30_fascia.py`, `fx30_espelli.py`,
-`fx30_stretti.py`, `fx30_hq1080.py`) and its own folders (`app/`, `windows/tools/fasce/`, `indicatore/`, `og70m/`, `cinema/`, `libs/`).
+`fx30_stretti.py`, `fx30_hq1080.py`) and its own folders (`app/`, `windows/tools/fasce/`, `indicatore/`, `og70m/`, `cinema/`, `libs/`, `hd_modes/`).
 
 ## Rebuilding the libraries
 
@@ -171,13 +172,16 @@ As GPL v3 section 5(a) asks, these are the base kit's files that this kit modifi
 - **`fx30_run.py`:**
   - registers this kit's steps;
   - reads the bands and the screen mark in a check or dump;
-  - reads any "== level N verdict:" line, as the base kit's later version does (for DDX1).
+  - reads any "== level N verdict:" line, as the base kit's later version does (for DDX1);
+  - adds the read-only `dumphd` (the dump plus the two 1080p drive-mode code pages).
 - **`fx30_apply.py`:**
   - adds the 5.7K bit-rate, chroma and band commands, `--con-u19`, and U20 in `putback`;
   - hands the 3.8K band and mark commands over to `fx30_cinema.py`;
   - adds `ddxbase`, `ddxbase-putback` and `ddxbase-check` with this kit's step names;
   - adds `hq1080` and `hq1080-putback`, and the 1080 HQ guard (`fx30_hq1080.py`) before every sensor step.
 - **`helper_fx30/build_fx30_write.sh`:** the base kit's later version, with ddxbase's outputs named DDX1 to DDX5.
+- **`helper_fx30/build_fx30.sh`:** builds `dumphd` too, from `fx30_expected_hd.h` (written by `helper_fx30/gen_fx30_hd.py` from
+  `fx30_expected.h`: two more dump pages and its own label). `fx30read.c` and the dump itself do not change.
 - **`helper/readcheck.c`:**
   - the level numbers of this kit's steps;
   - for J5 / J6, the code of levels 105 / 106.
@@ -226,6 +230,6 @@ libraries copied to `helper_fx30/` as `libJit_fx30_HQ1080_1.so` / `_2.so`. Not t
 
 - **NRT XML, 1:1, ddxbase and 1080 HQ:** a clip from a camera still has to confirm them. For ddxbase: lens cap on, high ISO, one
   clip before and one after. For 1080 HQ: the same scene in 1080p 59.94p before and after, looking for less aliasing and moiré.
-- **1080 HQ at 23.98p, 25p and 29.97p:** whether those rates skip lines too is not known yet. A read-only read of the coprocessor
-  pages 0x0046B000 and 0x00A7C000 on a stock camera would show it.
+- **1080 HQ at 23.98p, 25p and 29.97p:** whether those rates skip lines too is not known yet. `dump_hd_modes` on a stock camera, then
+  `hd_modes.py`, will show it.
 - **The app:** it has no "About" window with the license and the credits yet.

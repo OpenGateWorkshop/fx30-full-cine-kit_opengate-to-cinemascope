@@ -15,7 +15,7 @@ firmware is not needed and not read.
   sources                   libraries
   helper/readcheck.c        L5 L6 B5 B6 L16 L17 S16 S17 L19 L20 N19 K5 K6 K16 K17 K19 K20 M19 P29 P30 (the kit's open gate, 5.7K, playback),
                             R19 R20 Q19 Q20 T19 T20 U19 U20 H16 H17 G16 G17, the cinema bands (C X F Y D, Z), each with its header in helper/
-  helper_fx30/fx30read.c    check dump check57 dump57 (-DDUMP, -DEXPECTED_H)
+  helper_fx30/fx30read.c    check dump check57 dump57 dumphd (-DDUMP, -DEXPECTED_H)
   helper_fx30/fx30cardspeed.c, fx30flash.c   V18 V19 V20, F18 F19 F20
 The bands' headers and designs come from windows/tools/fasce/costruisci_fasce.py (python -I -B windows/tools/fasce/costruisci_fasce.py
 --controlla checks that the ones in the repository are the ones it writes).
@@ -94,7 +94,9 @@ for _c, _d in CF.FASCE_DEF.items():
 # the read-only pair and its 5.7K twin, card speed, flash
 OTHER = {"check": ("fx30read.c", "-DDUMP=0 +SEN"), "dump": ("fx30read.c", "-DDUMP=1 +SEN"),
          "check57": ("fx30read.c", "-DDUMP=0 '-DEXPECTED_H=\"fx30_expected57.h\"' +SEN"),
-         "dump57": ("fx30read.c", "-DDUMP=1 '-DEXPECTED_H=\"fx30_expected57.h\"' +SEN")}
+         "dump57": ("fx30read.c", "-DDUMP=1 '-DEXPECTED_H=\"fx30_expected57.h\"' +SEN"),
+         # the dump with the two 1080p drive-mode code pages (helper_fx30/gen_fx30_hd.py writes its header from fx30_expected.h)
+         "dumphd": ("fx30read.c", "-DDUMP=1 '-DEXPECTED_H=\"fx30_expected_hd.h\"' +SEN")}
 OTHER.update({"V%d" % n: ("fx30cardspeed.c", "-DLEVEL=%d" % n) for n in (18, 19, 20)})
 OTHER.update({"F%d" % n: ("fx30flash.c", "-DLEVEL=%d" % n) for n in (18, 19, 20)})
 # Libraries kept as their contributor published them and not rebuilt here, with the reason. --verify checks each against its pin.
