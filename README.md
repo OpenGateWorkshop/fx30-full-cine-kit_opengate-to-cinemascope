@@ -15,6 +15,34 @@ kept as [README-BASE-KIT.md](README-BASE-KIT.md). Where a file of the kit says "
 
 Not affiliated with Sony. Use at your own risk.
 
+## Compared with the base kit
+
+The base kit does the hard part. It reaches the camera's memory over USB, records the 3.8K open gate (3840×2560) and the 5.7K state
+(5760×3840, about 300 Mbit/s), and shows 3:2 on the rear screen. Every step is a pinned library that checks the camera's values
+before it writes. You run it with one launcher per step, or from its desktop window of buttons.
+
+This kit keeps all of that unchanged and adds:
+
+| | Base kit | This kit |
+|---|---|---|
+| Formats | 3.8K and 5.7K open gate, 3:2 | The same, plus **cinema bands recorded at their real size**: 9 on the 3.8K and 9 on the 5.7K, from 1.66 to 2.66. The sensor reads only the band, the file is that size, and the rear screen shows the band. The bands' generator is included. |
+| Bit rates | 5.7K at about 300 Mbit/s | Also **150 and 70 Mbit/s on the 5.7K**, and **4:2:2 10-bit at 70 Mbit/s on the 3.8K** (U19) |
+| How you run it | A launcher or a button per step, in the right order | **A guided app**. You pick base, ratio and quality. It shows a preview at the file's real size, what to set in the camera's menu and what the file records, MB/s, GB per minute and per hour, and the card class you need. One click then loads the whole package in one USB connection. It also has Check and Back to UHD, English and Italian, and a Windows program (FX30.exe). |
+| Rear screen | 3:2 view | Also a **mark** that shows which state is applied, and the band's frame for each band |
+| After the run | Unplug to set Movie | The camera can be **ejected from the PC**, so Movie can be set with the cable in |
+| Clip metadata | NRT XML design (contrib) | **NRT XML as a step** (A19 / A20) that writes the file's real size, bands included |
+| From other contributors | Each in its own folder | **ddxbase** (dead and hot pixels in open gate) and **1080 HQ** (1080p read 1:1), as options in the app, renamed so that they do not clash with this kit's steps. See "Parts taken from other contributors". |
+| Tests | — | **1:1 at 2560×2560** (T2) as a command, not in the app yet; a read-only dump of the 1080p read-out code (`dump_hd_modes`) |
+
+What touches the camera works the same way in both kits:
+- the read-only check comes first;
+- every library is pinned;
+- every write is guarded by the old values;
+- the battery out returns the camera to stock.
+
+The base kit's other parts are still in this repository and work as there, but this kit's app does not offer them: the external
+flash, sensor variant B, the Android app and the base kit's own desktop window.
+
 ## What you get
 
 **Base**
